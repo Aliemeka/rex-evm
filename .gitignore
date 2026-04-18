@@ -1,0 +1,9 @@
+/target
+.DS_Store
+
+*.egg-info
+*.egg
+dist
+build
+*.log
+*.tmp
