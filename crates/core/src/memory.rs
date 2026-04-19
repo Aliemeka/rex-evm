@@ -1,0 +1,70 @@
+use primitive_types::U256;
+
+#[derive(Debug, Clone, Default)]
+pub struct Memory {
+    data: Vec<u8>,
+}
+
+impl Memory {
+    /// Creates a new, empty memory instance.
+    pub fn new() -> Self {
+        Memory { data: Vec::new() }
+    }
+
+    /// Creates a new memory instance initialized with the provided data.
+    pub fn new_with_data(data: Vec<u8>) -> Self {
+        Memory { data }
+    }
+
+    /// Expands the memory if the required size exceeds the current size.
+    pub fn expand_if_needed(&mut self, offset: usize, size: usize) {
+        let required_size = offset + size;
+        if required_size > self.data.len() {
+            self.data.resize(required_size, 0);
+        }
+    }
+
+    /// Stores a 32-byte word at the specified offset in memory.
+    pub fn store_word(&mut self, offset: usize, word: U256) {
+        self.expand_if_needed(offset, 32);
+        let mut word_as_bytes = [0u8; 32];
+        word.to_big_endian(&mut word_as_bytes);
+        self.data[offset..offset + 32].copy_from_slice(&word_as_bytes);
+    }
+
+    /// Stores a byte array at the specified offset in memory.
+    pub fn store_bytes(&mut self, offset: usize, bytes: &[u8]) {
+        self.expand_if_needed(offset, bytes.len());
+        self.data[offset..offset + bytes.len()].copy_from_slice(bytes);
+    }
+
+    /// Stores a single byte at the specified offset in memory.
+    pub fn store_byte(&mut self, offset: usize, byte: u8) {
+        self.expand_if_needed(offset, 1);
+        self.data[offset] = byte;
+    }
+
+    /// Reads a 32-byte word from the specified offset in memory.
+    pub fn read_word(&self, offset: usize) -> U256 {
+        if offset + 32 > self.data.len() {
+            return U256::zero();
+        }
+        U256::from_big_endian(&self.data[offset..offset + 32])
+    }
+
+    /// Reads a byte array of the specified size from the specified offset in memory.
+    pub fn read_bytes(&self, offset: usize, size: usize) -> Vec<u8> {
+        if offset + size > self.data.len() {
+            return vec![0u8; size];
+        }
+        self.data[offset..offset + size].to_vec()
+    }
+
+    /// Reads a single byte from the specified offset in memory.
+    pub fn read_byte(&self, offset: usize) -> u8 {
+        if offset >= self.data.len() {
+            return 0;
+        }
+        self.data[offset]
+    }
+}

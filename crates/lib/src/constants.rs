@@ -11,3 +11,5 @@ pub const GAS_SHA3: u64 = 30;
 pub const GAS_LOG: u64 = 375;
 pub const GAS_COPY: u64 = 3;
 pub const GAS_SELFDESTRUCT: u64 = 5000;
+
+pub const MAX_STACK_SIZE: usize = 1024;
