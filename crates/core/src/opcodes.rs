@@ -1,5 +1,6 @@
 use evm_lib::constants::*;
 use num_enum::TryFromPrimitive;
+use std::convert::TryFrom;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, TryFromPrimitive)]
 #[repr(u8)]
@@ -215,15 +216,25 @@ impl Opcodes {
             STOP => GAS_ZERO,
             JUMPDEST => GAS_JUMPDEST,
 
-            LT | GT | SLT | SGT | EQ | ISZERO | AND | OR | XOR | NOT | BYTE | SHL | SHR | SAR
-            | ADDRESS | BALANCE | ORIGIN | CALLER | CALLVALUE | CALLDATALOAD | CALLDATASIZE
-            | CODESIZE | GASPRICE | EXTCODESIZE | RETURNDATASIZE | EXTCODEHASH | BLOCKHASH
-            | COINBASE | TIMESTAMP | NUMBER | DIFFICULTY | GASLIMIT | CHAINID | SELFBALANCE
-            | BASEFEE | BLOBHASH | BLOBBASEFEE | POP | MLOAD | MSTORE | MSTORE8 | JUMP | JUMPI
-            | PC | MSIZE | GAS | TLOAD | TSTORE | MCOPY => GAS_BASE,
+            PUSH0 | ADDRESS | BALANCE | ORIGIN | CALLER | CALLVALUE | CALLDATASIZE | CODESIZE
+            | GASPRICE | EXTCODESIZE | RETURNDATASIZE | EXTCODEHASH | BLOCKHASH | COINBASE
+            | TIMESTAMP | NUMBER | DIFFICULTY | GASLIMIT | CHAINID | SELFBALANCE | BASEFEE
+            | BLOBHASH | BLOBBASEFEE | POP | MSIZE | GAS | PC => GAS_BASE,
 
-            ADD | MUL | SUB | DIV | SDIV | MOD | SMOD => GAS_VERYLOW,
-            ADDMOD | MULMOD => GAS_MID,
+            LT | GT | SLT | SGT | EQ | ISZERO | AND | OR | XOR | NOT | BYTE | SHL | SHR | SAR
+            | CALLDATALOAD | MLOAD | MSTORE | MSTORE8 | TLOAD | TSTORE | MCOPY
+            | PUSH1 | PUSH2 | PUSH3 | PUSH4 | PUSH5 | PUSH6 | PUSH7 | PUSH8 | PUSH9 | PUSH10
+            | PUSH11 | PUSH12 | PUSH13 | PUSH14 | PUSH15 | PUSH16 | PUSH17 | PUSH18 | PUSH19
+            | PUSH20 | PUSH21 | PUSH22 | PUSH23 | PUSH24 | PUSH25 | PUSH26 | PUSH27 | PUSH28
+            | PUSH29 | PUSH30 | PUSH31 | PUSH32
+            | DUP1 | DUP2 | DUP3 | DUP4 | DUP5 | DUP6 | DUP7 | DUP8 | DUP9 | DUP10 | DUP11
+            | DUP12 | DUP13 | DUP14 | DUP15 | DUP16
+            | SWAP1 | SWAP2 | SWAP3 | SWAP4 | SWAP5 | SWAP6 | SWAP7 | SWAP8 | SWAP9 | SWAP10
+            | SWAP11 | SWAP12 | SWAP13 | SWAP14 | SWAP15 | SWAP16
+            | ADD | MUL | SUB | DIV | SDIV | MOD | SMOD | SIGNEXTEND => GAS_VERYLOW,
+
+            JUMP | ADDMOD | MULMOD => GAS_MID,
+            JUMPI => 10,
             EXP => GAS_EXPONENTIAL,
 
             KECCAK256 => GAS_SHA3,

@@ -72,6 +72,10 @@ impl Evm {
             let opcode_u8 = frame.code[frame.pc];
             let opcode =
                 Opcodes::try_from(opcode_u8).map_err(|_| EvmError::InvalidOpcode(opcode_u8))?;
+            frame.gas_remaining = frame
+                .gas_remaining
+                .checked_sub(opcode.estimated_gas_cost())
+                .ok_or(EvmError::OutOfGas)?;
             match opcode {
                 // Stop
                 STOP => {
@@ -197,18 +201,36 @@ impl Evm {
                     frame.stack.push(byte)?;
                 }
                 SHL | SHR | SAR => {
-                    let (a, b) = (frame.stack.pop()?, frame.stack.pop()?);
+                    let (shift, value) = (frame.stack.pop()?, frame.stack.pop()?);
                     let result = match opcode {
-                        SHL => a << b,
-                        SHR => a >> b,
-                        SAR => {
-                            if is_negative(a) {
-                                let shifted = a >> b;
-                                let mask =
-                                    (U256::one() << (256 - b.low_u32() as usize)) - U256::one();
-                                shifted | !mask
+                        SHL => {
+                            if shift >= U256::from(256u64) {
+                                U256::zero()
                             } else {
-                                a >> b
+                                value << shift
+                            }
+                        }
+                        SHR => {
+                            if shift >= U256::from(256u64) {
+                                U256::zero()
+                            } else {
+                                value >> shift
+                            }
+                        }
+                        SAR => {
+                            let s = shift.low_u32() as usize;
+                            if is_negative(value) {
+                                if shift >= U256::from(256u64) {
+                                    U256::MAX
+                                } else {
+                                    let shifted = value >> shift;
+                                    let mask = (U256::one() << (256 - s)) - U256::one();
+                                    shifted | !mask
+                                }
+                            } else if shift >= U256::from(256u64) {
+                                U256::zero()
+                            } else {
+                                value >> shift
                             }
                         }
                         _ => unreachable!(),

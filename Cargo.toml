@@ -6,5 +6,5 @@ resolver = "2"
 [workspace.dependencies]
 thiserror = "1.0"
 primitive-types = "0.12"
-evm = { path = "crates/core" }
+evm-core = { path = "crates/core" }
 evm-lib = { path = "crates/lib" }

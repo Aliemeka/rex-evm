@@ -60,16 +60,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "core"
-version = "0.1.0"
-dependencies = [
- "evm-lib",
- "num_enum",
- "primitive-types",
- "tiny-keccak",
-]
-
-[[package]]
 name = "crunchy"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -84,6 +74,16 @@ checksum = "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f"
 [[package]]
 name = "evm"
 version = "0.1.0"
+
+[[package]]
+name = "evm-core"
+version = "0.1.0"
+dependencies = [
+ "evm-lib",
+ "num_enum",
+ "primitive-types",
+ "tiny-keccak",
+]
 
 [[package]]
 name = "evm-lib"
