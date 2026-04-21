@@ -89,6 +89,7 @@ version = "0.1.0"
 name = "evm-lib"
 version = "0.1.0"
 dependencies = [
+ "primitive-types",
  "thiserror",
 ]
 

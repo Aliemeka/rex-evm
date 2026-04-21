@@ -16,11 +16,22 @@ impl Memory {
         Memory { data }
     }
 
+    /// Current memory size in bytes (always a multiple of 32 after any expansion).
+    pub fn size(&self) -> usize {
+        self.data.len()
+    }
+
     /// Expands the memory if the required size exceeds the current size.
+    /// Memory grows in 32-byte words per EVM spec.
     pub fn expand_if_needed(&mut self, offset: usize, size: usize) {
-        let required_size = offset + size;
-        if required_size > self.data.len() {
-            self.data.resize(required_size, 0);
+        if size == 0 {
+            return;
+        }
+        let required_bytes = offset + size;
+        let required_words = required_bytes.div_ceil(32);
+        let rounded = required_words * 32;
+        if rounded > self.data.len() {
+            self.data.resize(rounded, 0);
         }
     }
 
