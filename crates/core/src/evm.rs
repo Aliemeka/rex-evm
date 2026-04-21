@@ -75,6 +75,8 @@ impl Evm {
             let opcode_u8 = frame.code[frame.pc];
             let opcode =
                 Opcodes::try_from(opcode_u8).map_err(|_| EvmError::InvalidOpcode(opcode_u8))?;
+
+            // Display trace info before executing the opcode, so that we can show the state at the point of failure if an error occurs.
             if self.trace {
                 println!(
                     "pc={:04} gas={:<10} depth={} stack={:<2} op={:?}",
