@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use crate::frame::{CallFrame, ExecutionResult, ExecutionStatus::*, SubCallParams};
+use crate::frame::{CallFrame, ExecutionResult, ExecutionStatus::*, HaltReason, SubCallParams};
 use crate::helpers::{
     compute_create_address, compute_create2_address, compute_valid_jumpdests, exp_mod_256,
     hash_code, is_negative, read_calldata, sdiv, sign_extend, smod, u256_to_address,
@@ -26,6 +26,8 @@ pub struct Evm {
     pub transaction: Transaction,
     /// The accrued substate for the current transaction (logs, self-destructs, refunds, etc).
     pub substate: Substate,
+    /// When true, print a per-opcode execution trace to stdout.
+    pub trace: bool,
 }
 
 impl Evm {
@@ -35,6 +37,7 @@ impl Evm {
             block_env,
             transaction,
             substate: Substate::new(),
+            trace: false,
         }
     }
 
@@ -72,6 +75,16 @@ impl Evm {
             let opcode_u8 = frame.code[frame.pc];
             let opcode =
                 Opcodes::try_from(opcode_u8).map_err(|_| EvmError::InvalidOpcode(opcode_u8))?;
+            if self.trace {
+                println!(
+                    "pc={:04} gas={:<10} depth={} stack={:<2} op={:?}",
+                    frame.pc,
+                    frame.gas_remaining,
+                    frame.depth,
+                    frame.stack.data.len(),
+                    opcode
+                );
+            }
             frame.gas_remaining = frame
                 .gas_remaining
                 .checked_sub(opcode.estimated_gas_cost())
@@ -81,8 +94,10 @@ impl Evm {
                 STOP => {
                     return Ok(ExecutionResult {
                         status: Success,
+                        halt_reason: HaltReason::Stop,
                         return_data: Vec::new(),
                         gas_left: frame.gas_remaining,
+                        final_stack: frame.stack.data.clone(),
                         created_address: None,
                     });
                 }
@@ -793,8 +808,10 @@ impl Evm {
                     let data = frame.memory.read_bytes(offset, size);
                     return Ok(ExecutionResult {
                         status: Success,
+                        halt_reason: HaltReason::Return,
                         return_data: data,
                         gas_left: frame.gas_remaining,
+                        final_stack: frame.stack.data.clone(),
                         created_address: None,
                     });
                 }
@@ -804,8 +821,10 @@ impl Evm {
                     let data = frame.memory.read_bytes(offset, size);
                     return Ok(ExecutionResult {
                         status: Reverted,
+                        halt_reason: HaltReason::Revert,
                         return_data: data,
                         gas_left: frame.gas_remaining,
+                        final_stack: frame.stack.data.clone(),
                         created_address: None,
                     });
                 }
@@ -833,8 +852,10 @@ impl Evm {
                     self.substate.selfdestruct_set.insert(frame.callee);
                     return Ok(ExecutionResult {
                         status: Success,
+                        halt_reason: HaltReason::SelfDestruct,
                         return_data: Vec::new(),
                         gas_left: frame.gas_remaining,
+                        final_stack: frame.stack.data.clone(),
                         created_address: None,
                     });
                 }
@@ -848,8 +869,10 @@ impl Evm {
         // Ran off the end of code — treat as STOP.
         Ok(ExecutionResult {
             status: Success,
+            halt_reason: HaltReason::Stop,
             return_data: Vec::new(),
             gas_left: frame.gas_remaining,
+            final_stack: frame.stack.data.clone(),
             created_address: None,
         })
     }
@@ -859,9 +882,8 @@ impl Evm {
         if p.depth > MAX_CALL_DEPTH {
             return Ok(ExecutionResult {
                 status: Failure,
-                return_data: Vec::new(),
                 gas_left: p.gas,
-                created_address: None,
+                ..ExecutionResult::default()
             });
         }
 
@@ -877,9 +899,8 @@ impl Evm {
             if caller_balance < p.value {
                 return Ok(ExecutionResult {
                     status: Failure,
-                    return_data: Vec::new(),
                     gas_left: p.gas,
-                    created_address: None,
+                    ..ExecutionResult::default()
                 });
             }
             self.world_state.entry(p.caller).or_default().balance = caller_balance - p.value;
@@ -909,9 +930,8 @@ impl Evm {
             Ok(r) => r,
             Err(_) => ExecutionResult {
                 status: Reverted,
-                return_data: Vec::new(),
-                gas_left: 0,
-                created_address: None,
+                halt_reason: HaltReason::Revert,
+                ..ExecutionResult::default()
             },
         };
 
@@ -937,9 +957,7 @@ impl Evm {
         if parent.depth + 1 > MAX_CALL_DEPTH {
             return Ok(ExecutionResult {
                 status: Failure,
-                return_data: Vec::new(),
-                gas_left: 0,
-                created_address: None,
+                ..ExecutionResult::default()
             });
         }
 
@@ -951,9 +969,7 @@ impl Evm {
         if caller_balance < value {
             return Ok(ExecutionResult {
                 status: Failure,
-                return_data: Vec::new(),
-                gas_left: 0,
-                created_address: None,
+                ..ExecutionResult::default()
             });
         }
 
@@ -993,9 +1009,8 @@ impl Evm {
             Ok(r) => r,
             Err(_) => ExecutionResult {
                 status: Reverted,
-                return_data: Vec::new(),
-                gas_left: 0,
-                created_address: None,
+                halt_reason: HaltReason::Revert,
+                ..ExecutionResult::default()
             },
         };
 
@@ -1004,9 +1019,10 @@ impl Evm {
                 self.world_state.entry(new_addr).or_default().code = result.return_data.clone();
                 return Ok(ExecutionResult {
                     status: Success,
-                    return_data: Vec::new(),
+                    halt_reason: HaltReason::Return,
                     gas_left: result.gas_left,
                     created_address: Some(new_addr),
+                    ..ExecutionResult::default()
                 });
             }
             Reverted => {

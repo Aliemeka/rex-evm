@@ -66,12 +66,36 @@ pub enum ExecutionStatus {
     Default,
 }
 
+/// Why the frame stopped executing (the opcode that halted it, or end-of-code).
+#[derive(Debug, Clone, Default)]
+pub enum HaltReason {
+    #[default]
+    Stop,
+    Return,
+    Revert,
+    SelfDestruct,
+}
+
+impl HaltReason {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            HaltReason::Stop => "STOP",
+            HaltReason::Return => "RETURN",
+            HaltReason::Revert => "REVERT",
+            HaltReason::SelfDestruct => "SELFDESTRUCT",
+        }
+    }
+}
+
 /// Outcome of executing a frame.
 #[derive(Debug, Clone, Default)]
 pub struct ExecutionResult {
     pub status: ExecutionStatus,
+    pub halt_reason: HaltReason,
     pub return_data: Vec<u8>,
     pub gas_left: u64,
+    /// Stack snapshot at halt (top-of-stack last).
+    pub final_stack: Vec<U256>,
     /// Populated only for CREATE / CREATE2.
     pub created_address: Option<Address>,
 }
