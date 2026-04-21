@@ -15,11 +15,16 @@ use primitive_types::{U256, U512};
 
 const MAX_CALL_DEPTH: u16 = 1024;
 
+/// The EVM execution context.
 #[derive(Debug, Clone, Default)]
 pub struct Evm {
+    /// The world state, mapping addresses to accounts.
     pub world_state: HashMap<Address, Account>,
+    /// The block environment.
     pub block_env: BlockEnv,
+    /// The transaction being executed
     pub transaction: Transaction,
+    /// The accrued substate for the current transaction (logs, self-destructs, refunds, etc).
     pub substate: Substate,
 }
 

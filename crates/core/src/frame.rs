@@ -22,14 +22,27 @@ pub struct CallFrame {
     /// The address whose code is currently executing. Differs from `callee`
     /// only for DELEGATECALL / CALLCODE.
     pub code_address: Address,
+    /// The code being executed in this frame. Differs from the code at `code_address`
+    /// only for DELEGATECALL / CALLCODE.
     pub code: Vec<u8>,
+    /// The input data for this call (i.e. the bytes passed to CALL / CREATE,
+    /// or the transaction calldata for the top-level frame).
     pub calldata: Vec<u8>,
+    /// The value (in wei) sent with this call.
     pub value: U256,
+    /// Whether this call is executing in a static context
+    /// (i.e. whether it was initiated by a STATICCALL or is within a STATICCALL).
     pub is_static: bool,
+    /// The call depth (0 for the top-level frame, incremented by 1 for each CALL / CREATE).
     pub depth: u16,
+    /// The gas available to this call. Decremented by opcode gas costs as execution proceeds.
     pub gas_remaining: u64,
+    /// The execution stack for this call frame.
     pub stack: Stack,
+    /// The memory for this call frame.
+    /// Note that memory is *not* shared between frames: each call gets its own separate memory.
     pub memory: Memory,
+    /// The program counter for this call frame.
     pub pc: usize,
     /// Return data from the most recent child call (RETURNDATASIZE / RETURNDATACOPY).
     pub return_data: Vec<u8>,
@@ -37,6 +50,13 @@ pub struct CallFrame {
     pub valid_jumpdests: HashSet<usize>,
 }
 
+/// Status of a call frame execution.
+///
+/// Success and Reverted are both "successful" executions from the EVM's perspective,
+/// but Reverted indicates that the execution reverted (e.g. due to a REVERT opcode or an out-of-gas error)
+/// and that state changes should be discarded.
+/// Failure indicates an exceptional halt (e.g. invalid opcode) that should also discard state changes,
+/// but is not a "successful" execution from the EVM's perspective.
 #[derive(Debug, Clone, Default)]
 pub enum ExecutionStatus {
     Success,
