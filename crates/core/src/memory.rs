@@ -55,6 +55,17 @@ impl Memory {
         self.data[offset] = byte;
     }
 
+    pub fn write_return_bytes(self: &mut Self, ret_offset: usize, ret_size: usize, data: &[u8]) {
+        if ret_size == 0 {
+            return;
+        }
+        let n = ret_size.min(data.len());
+        if n == 0 {
+            return;
+        }
+        self.store_bytes(ret_offset, &data[..n]);
+    }
+
     /// Reads a 32-byte word from the specified offset in memory.
     pub fn read_word(&self, offset: usize) -> U256 {
         if offset + 32 > self.data.len() {

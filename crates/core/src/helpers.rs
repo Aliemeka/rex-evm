@@ -101,6 +101,16 @@ fn rlp_encode_string(out: &mut Vec<u8>, bytes: &[u8]) {
     }
 }
 
+pub(crate) fn read_calldata(data: &[u8], offset: U256, size: usize) -> Vec<u8> {
+    let mut out = vec![0u8; size];
+    if offset < U256::from(data.len() as u64) {
+        let start = offset.low_u64() as usize;
+        let end = start.saturating_add(size).min(data.len());
+        out[..end - start].copy_from_slice(&data[start..end]);
+    }
+    out
+}
+
 /// CREATE address: `keccak256(rlp([sender, nonce]))[12..]`.
 pub(crate) fn compute_create_address(sender: Address, nonce: U256) -> Address {
     let mut encoded_addr = Vec::with_capacity(21);

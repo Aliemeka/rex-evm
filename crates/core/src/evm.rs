@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use crate::frame::{CallFrame, ExecutionResult, ExecutionStatus::*, SubCallParams};
 use crate::helpers::{
     compute_create_address, compute_create2_address, compute_valid_jumpdests, exp_mod_256,
-    hash_code, is_negative, sdiv, sign_extend, smod, u256_to_address,
+    hash_code, is_negative, read_calldata, sdiv, sign_extend, smod, u256_to_address,
 };
 use crate::log::Log;
 use crate::memory::Memory;
@@ -573,12 +573,9 @@ impl Evm {
                         gas,
                         transfer_value: true,
                     })?;
-                    write_return_bytes(
-                        &mut frame.memory,
-                        ret_offset,
-                        ret_size,
-                        &result.return_data,
-                    );
+                    frame
+                        .memory
+                        .write_return_bytes(ret_offset, ret_size, &result.return_data);
                     let ok = result.ok();
                     frame.return_data = result.return_data;
                     frame.gas_remaining = frame.gas_remaining.saturating_add(result.gas_left);
@@ -615,12 +612,9 @@ impl Evm {
                         transfer_value: false,
                     })?;
 
-                    write_return_bytes(
-                        &mut frame.memory,
-                        ret_offset,
-                        ret_size,
-                        &result.return_data,
-                    );
+                    frame
+                        .memory
+                        .write_return_bytes(ret_offset, ret_size, &result.return_data);
                     let ok = result.ok();
                     frame.return_data = result.return_data;
                     frame.gas_remaining = frame.gas_remaining.saturating_add(result.gas_left);
@@ -656,12 +650,9 @@ impl Evm {
                         transfer_value: false,
                     })?;
 
-                    write_return_bytes(
-                        &mut frame.memory,
-                        ret_offset,
-                        ret_size,
-                        &result.return_data,
-                    );
+                    frame
+                        .memory
+                        .write_return_bytes(ret_offset, ret_size, &result.return_data);
                     let ok = result.ok();
                     frame.return_data = result.return_data;
                     frame.gas_remaining = frame.gas_remaining.saturating_add(result.gas_left);
@@ -697,12 +688,9 @@ impl Evm {
                         transfer_value: false,
                     })?;
 
-                    write_return_bytes(
-                        &mut frame.memory,
-                        ret_offset,
-                        ret_size,
-                        &result.return_data,
-                    );
+                    frame
+                        .memory
+                        .write_return_bytes(ret_offset, ret_size, &result.return_data);
                     let ok = result.ok();
                     frame.return_data = result.return_data;
                     frame.gas_remaining = frame.gas_remaining.saturating_add(result.gas_left);
@@ -1007,25 +995,4 @@ impl Evm {
         }
         Ok(result)
     }
-}
-
-fn read_calldata(data: &[u8], offset: U256, size: usize) -> Vec<u8> {
-    let mut out = vec![0u8; size];
-    if offset < U256::from(data.len() as u64) {
-        let start = offset.low_u64() as usize;
-        let end = start.saturating_add(size).min(data.len());
-        out[..end - start].copy_from_slice(&data[start..end]);
-    }
-    out
-}
-
-fn write_return_bytes(mem: &mut Memory, ret_offset: usize, ret_size: usize, data: &[u8]) {
-    if ret_size == 0 {
-        return;
-    }
-    let n = ret_size.min(data.len());
-    if n == 0 {
-        return;
-    }
-    mem.store_bytes(ret_offset, &data[..n]);
 }
